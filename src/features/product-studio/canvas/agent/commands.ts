@@ -4,7 +4,7 @@ import { relayoutActiveFrame } from '@/features/product-studio/canvas/store/useA
 import { getTextBounds, createMeasureContext } from '@/features/product-studio/canvas/engine/textMeasure'
 import { AD_FORMATS } from '@/features/product-studio/canvas/brand/formats'
 import { getBrandColor } from '@/features/product-studio/canvas/brand/palette'
-import type { FontWeight, LayerConstraints, TextLayer } from '@/features/product-studio/canvas/types/design'
+import type { FontWeight, LayerConstraints, ShapeType, TextLayer } from '@/features/product-studio/canvas/types/design'
 
    
                                                                              
@@ -173,6 +173,10 @@ const COMMANDS: Record<string, CommandDef> = {
       colorToken: 'brand-dark|ember-500|brand-accent|... (default brand-dark)?', borderRadius: 'number? (default 7)',
     },
     handler: (a) => {
+      const shape: ShapeType =
+        a.shape === 'rectangle' || a.shape === 'ellipse' || a.shape === 'pill'
+          ? a.shape
+          : 'rectangle'
       const layerId = useDesignStore.getState().addLayer({
         type: 'shape',
         name: 'Shape',
@@ -184,7 +188,7 @@ const COMMANDS: Record<string, CommandDef> = {
         width: (a.width as number) ?? 200,
         height: (a.height as number) ?? 200,
         rotation: 0,
-        shape: (a.shape as string) ?? 'rectangle',
+        shape,
         fill: getBrandColor((a.colorToken as string) ?? 'brand-dark'),
         borderRadius: (a.borderRadius as number) ?? 7,
       })

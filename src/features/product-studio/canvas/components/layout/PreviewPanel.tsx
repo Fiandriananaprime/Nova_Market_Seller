@@ -670,7 +670,7 @@ export const PreviewPanel = () => {
     } else {
       openMenu(e.clientX, e.clientY, [
         { id: 'add-text', label: 'Add text', icon: Type, action: () => d.addLayer(createTextLayer()) },
-        { id: 'add-rect', label: 'Add rectangle', icon: Square, action: () => d.addLayer({ type: 'shape', name: 'Rectangle', visible: true, locked: false, opacity: 1, x: 100, y: 100, width: 200, height: 200, rotation: 0, shape: 'rectangle', fill: getBrandColor('brand-dark'), borderRadius: 7 } as Omit<Layer, 'id' | 'zIndex'>) },
+        { id: 'add-rect', label: 'Add rectangle', icon: Square, action: () => d.addLayer({ type: 'shape', name: 'Rectangle', visible: true, locked: false, opacity: 1, x: 100, y: 100, width: 200, height: 200, rotation: 0, shape: 'rectangle', fill: getBrandColor('brand-dark'), borderRadius: 7 }) },
         { id: 'fit', label: 'Fit to view', icon: Maximize, separatorBefore: true, action: () => fitToFrames() },
       ])
     }

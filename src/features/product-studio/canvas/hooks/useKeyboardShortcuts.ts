@@ -4,7 +4,7 @@ import { useDesignStore, createTextLayer } from '@/features/product-studio/canva
 import { useWorkspaceStore } from '@/features/product-studio/canvas/store/useWorkspaceStore'
 import { useUIStore } from '@/features/product-studio/canvas/store/useUIStore'
 import { getBrandColor } from '@/features/product-studio/canvas/brand/palette'
-import type { Layer, ShapeLayer } from '@/features/product-studio/canvas/types/design'
+import type { Layer, LayerInput, ShapeLayer } from '@/features/product-studio/canvas/types/design'
 
                                                      
 let clipboard: Layer[] = []
@@ -50,7 +50,7 @@ const styleFor = (target: Layer, style: Record<string, unknown>):Record<string, 
                                                       
 const buildCopies = (
   sources: Layer[],
-  nameSuffix = '',):Array<Record<string, unknown>> => {
+  nameSuffix = '',):LayerInput[] => {
   const single = sources.length === 1
   const groupIdMap = new Map<string, string>()
   return sources.map((layer) => {

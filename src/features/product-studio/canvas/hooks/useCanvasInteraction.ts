@@ -6,7 +6,7 @@ import { distToPolyline } from '@/features/product-studio/canvas/lib/geometry'
 import { useSnapComputation } from '@/features/product-studio/canvas/hooks/canvas/useSnapComputation'
 import { computeResize } from '@/features/product-studio/canvas/hooks/canvas/useResizeComputation'
 import type { SnapGuide, SpacingGuide } from '@/features/product-studio/canvas/hooks/canvas/useSnapComputation'
-import type { LayerId, Layer, ShapeLayer } from '@/features/product-studio/canvas/types/design'
+import type { LayerId, Layer, LayerInput, ShapeLayer } from '@/features/product-studio/canvas/types/design'
 
 const DOUBLE_CLICK_MS = 300                                          
 const DRAG_DEAD_ZONE = 3                                         
@@ -330,13 +330,13 @@ export const useCanvasInteraction = () => {
                                                     
             const groupIds = new Set(sel.map((l) => l.groupId).filter(Boolean))
             const newGroupId = groupIds.size === 1 && sel.length > 1 ? nanoid() : undefined
-            const clones = sel.map((l) => {
+            const clones: LayerInput[] = sel.map((l) => {
               const { id: _id, zIndex: _z, groupId, ...rest } = l
               return {
                 ...rest,
                 name: `${rest.name} copy`,
                 ...(groupId ? { groupId: newGroupId } : {}),
-              } as Omit<Layer, 'id' | 'zIndex'>
+              }
             })
             // addLayers preserves input order and selects the clones in one
             // undo step, so the clone of `hitId` sits at the same index as `hitId`.

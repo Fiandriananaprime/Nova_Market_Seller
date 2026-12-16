@@ -8,7 +8,7 @@ import { measureImportedSvg } from '@/features/product-studio/canvas/engine/svgM
 import {
   MousePointer2, Type, ImageIcon, Square, Circle, Triangle, Star, Minus, ArrowRight, Palette, FileCode, Hand, LayoutTemplate, LayoutGrid, MessageCircle, ChevronDown,
 } from 'lucide-react'
-import type { ShapeLayer } from '@/features/product-studio/canvas/types/design'
+import type { LayerInput, ShapeLayer } from '@/features/product-studio/canvas/types/design'
 
 type ToolEntry = {
   id: string
@@ -19,7 +19,10 @@ type ToolEntry = {
 }
 
                                                                                             
-const SHAPES: { id: string; label: string; Icon: typeof Square; make: () => Partial<ShapeLayer> }[] = [
+type ShapeOptions = Pick<ShapeLayer, 'shape' | 'name' | 'fill' | 'borderRadius'> &
+  Partial<Pick<ShapeLayer, 'width' | 'height' | 'stroke' | 'lineCap' | 'arrowEnd'>>
+
+const SHAPES: { id: string; label: string; Icon: typeof Square; make: () => ShapeOptions }[] = [
   { id: 'rectangle', label: 'Rectangle', Icon: Square, make: () => ({ shape: 'rectangle', name: 'Rectangle', fill: getBrandColor('brand-dark'), borderRadius: 7 }) },
   { id: 'ellipse', label: 'Ellipse', Icon: Circle, make: () => ({ shape: 'ellipse', name: 'Ellipse', fill: getBrandColor('brand-accent'), borderRadius: 0 }) },
   { id: 'triangle', label: 'Triangle', Icon: Triangle, make: () => ({ shape: 'triangle', name: 'Triangle', fill: getBrandColor('accent-2'), borderRadius: 0 }) },
@@ -28,7 +31,7 @@ const SHAPES: { id: string; label: string; Icon: typeof Square; make: () => Part
   { id: 'arrow', label: 'Arrow', Icon: ArrowRight, make: () => ({ shape: 'line', name: 'Arrow', fill: getBrandColor('charcoal'), borderRadius: 0, width: 240, height: 0, stroke: { color: getBrandColor('charcoal'), width: 3 }, lineCap: 'round', arrowEnd: true }) },
 ]
 
-const ShapeMenu = ({ addLayer }: { addLayer: (l: Record<string, unknown>) => void }) => {
+const ShapeMenu = ({ addLayer }: { addLayer: (layer: LayerInput) => void }) => {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -39,7 +42,7 @@ const ShapeMenu = ({ addLayer }: { addLayer: (l: Record<string, unknown>) => voi
   }, [open])
 
   const add = (s: (typeof SHAPES)[number]) => {
-    addLayer({ type: 'shape', visible: true, locked: false, opacity: 1, x: 100, y: 100, width: 200, height: 200, rotation: 0, borderRadius: 0, ...s.make() })
+    addLayer({ type: 'shape', visible: true, locked: false, opacity: 1, x: 100, y: 100, width: 200, height: 200, rotation: 0, ...s.make() })
     setOpen(false)
   }
 

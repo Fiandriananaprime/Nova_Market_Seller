@@ -24,7 +24,7 @@ export const LayoutPicker = ({ onClose }: Props) => {
 
   const apply = (layout: DesignLayout) => {
     pushSnapshot()
-    addLayers(layout.build(format.width, format.height) as unknown as Record<string, unknown>[])
+    addLayers(layout.build(format.width, format.height))
     onClose()
   }
 

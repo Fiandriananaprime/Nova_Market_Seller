@@ -8,7 +8,7 @@ import {
   type DSComponentDef,
 } from '@/features/product-studio/canvas/brand/dsComponents'
 import { randomAvatarDataUrl } from '@/features/product-studio/canvas/brand/avatars'
-import type { ImageLayer, Layer, ShapeLayer, TextLayer } from '@/features/product-studio/canvas/types/design'
+import type { ImageLayer, Layer, LayerInput, ShapeLayer, TextLayer } from '@/features/product-studio/canvas/types/design'
 
 type Filter = 'all' | DSComponentCategory
 

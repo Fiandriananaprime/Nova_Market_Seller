@@ -1,5 +1,5 @@
 import { getBrandColor } from '@/features/product-studio/canvas/brand/palette'
-import type { BrandColor, ImageLayer, Layer, ShapeLayer, TextLayer } from '@/features/product-studio/canvas/types/design'
+import type { BrandColor, ImageLayer, LayerInput, ShapeLayer, TextLayer } from '@/features/product-studio/canvas/types/design'
 import { SAMPLE_AVATAR_URL } from '@/features/product-studio/canvas/brand/avatars'
 
    
@@ -20,7 +20,7 @@ import { SAMPLE_AVATAR_URL } from '@/features/product-studio/canvas/brand/avatar
                                                       
    
 
-type LayerSpec = Omit<Layer, 'id' | 'zIndex'>
+type LayerSpec = LayerInput
 
 export type DSComponentCategory =
   | 'buttons'
