@@ -95,12 +95,12 @@ export const deletePayoutMethod = async (id: string) => {
 };
 
 export const getShippingSettings = async () => {
-  const response = await api.get<ShippingSettings>("/seller/shipping/settings")
+  const response = await api.get<ShippingSettings>("/seller/settings/shipping")
   return response.data
 };
 
 export const updateShippingSettings = async (payload: ShippingSettings) => {
-  const response = await api.patch<ShippingSettings>("/seller/shipping/settings", payload)
+  const response = await api.patch<ShippingSettings>("/seller/settings/shipping", payload)
   return response.data
 };
 
