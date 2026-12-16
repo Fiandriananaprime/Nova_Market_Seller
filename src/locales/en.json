@@ -51,9 +51,7 @@
     "all": "All",
     "pending": "Pending",
     "confirmed": "Confirmed",
-    "processing": "Processing",
-    "preparing": "Preparing",
-    "shipped": "Shipped",
+    "out_of_delivery": "Out for delivery",
     "delivered": "Delivered",
     "cancelled": "Cancelled",
     "viewPipeline": "Pipeline View",
@@ -70,6 +68,10 @@
     "deliveryInfo": "Delivery Details",
     "advanceStatus": "Move to next stage",
     "markCancelled": "Cancel order",
+    "confirmOrder": "Confirm order",
+    "markOutForDelivery": "Mark out for delivery",
+    "markDelivered": "Mark as delivered",
+    "completed": "Order complete",
     "noOrdersFound": "No orders found"
   },
   "products": {

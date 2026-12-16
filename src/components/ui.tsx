@@ -1,4 +1,5 @@
 import { useState, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -64,26 +65,24 @@ export const Badge = ({
 // ── Order Status Badges ────────────────────────────────────────────────────
 const orderStatusMap: Record<
   string,
-  { label: string; variant: BadgeVariant; dotColor: string }
+  { variant: BadgeVariant; dotColor: string }
 > = {
-  pending: { label: "En attente", variant: "warning", dotColor: "bg-amber-500 animate-pulse" },
-  confirmed: { label: "Confirmée", variant: "primary", dotColor: "bg-blue-500" },
-  processing: { label: "En traitement", variant: "primary", dotColor: "bg-blue-500" },
-  preparing: { label: "Préparation", variant: "cyan", dotColor: "bg-cyan-500" },
-  shipped: { label: "Expédiée", variant: "purple", dotColor: "bg-purple-500" },
-  delivered: { label: "Livrée", variant: "success", dotColor: "bg-emerald-500" },
-  cancelled: { label: "Annulée", variant: "danger", dotColor: "bg-rose-500" },
+  pending: { variant: "warning", dotColor: "bg-amber-500 animate-pulse" },
+  confirmed: { variant: "primary", dotColor: "bg-blue-500" },
+  out_of_delivery: { variant: "purple", dotColor: "bg-purple-500" },
+  delivered: { variant: "success", dotColor: "bg-emerald-500" },
+  cancelled: { variant: "danger", dotColor: "bg-rose-500" },
 };
 
 export const OrderStatusBadge = ({ status }: { status: string }) => {
+  const { t } = useTranslation();
   const s = orderStatusMap[status] || {
-    label: status,
     variant: "neutral" as BadgeVariant,
     dotColor: "bg-muted-foreground",
   };
   return (
     <Badge variant={s.variant} dot dotColor={s.dotColor}>
-      {s.label}
+      {t(`orders.${status}`, { defaultValue: status })}
     </Badge>
   );
 };

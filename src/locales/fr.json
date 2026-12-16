@@ -53,9 +53,7 @@
     "all": "Toutes",
     "pending": "En attente",
     "confirmed": "Confirmée",
-    "processing": "En traitement",
-    "preparing": "En préparation",
-    "shipped": "Expédiée",
+    "out_of_delivery": "En livraison",
     "delivered": "Livrée",
     "cancelled": "Annulée",
     "viewPipeline": "Vue Pipeline",
@@ -72,6 +70,10 @@
     "deliveryInfo": "Informations de livraison",
     "advanceStatus": "Passer à l'étape suivante",
     "markCancelled": "Annuler la commande",
+    "confirmOrder": "Confirmer la commande",
+    "markOutForDelivery": "Marquer en livraison",
+    "markDelivered": "Marquer comme livrée",
+    "completed": "Commande terminée",
     "noOrdersFound": "Aucune commande trouvée"
   },
   "products": {
