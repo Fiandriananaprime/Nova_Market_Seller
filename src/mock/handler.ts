@@ -82,15 +82,6 @@ export const orderHandlers = [
         totalPages,
       },
 
-      count: {
-        pending: 12,
-        confirmed: 8,
-        processing: 5,
-        shipped: 15,
-        delivered: 42,
-        cancelled: 3,
-        refunded: 2,
-      },
     })
   }),
 ]

@@ -18,9 +18,9 @@ export const getSellerNotifications = async (
 }
 
 export const markAllSellerNotificationsRead = async (): Promise<void> => {
-  await api.post("/account/notifications/read-all")
+  await api.patch("/account/notifications")
 }
 
 export const markSellerNotificationRead = async (id: string): Promise<void> => {
-  await api.patch(`/account/notifications/${id}/read`)
+  await api.patch(`/account/notifications/${encodeURIComponent(id)}`)
 }
