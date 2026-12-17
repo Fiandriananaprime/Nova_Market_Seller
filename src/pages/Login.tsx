@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react"
+import { FormEvent, useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 import {
@@ -15,6 +15,37 @@ import { requestLogin } from "@/service/auth"
 import { Button } from "@/components/ui"
 import { tutorialService } from "@/features/tutorials/services/tutorialService"
 
+const OAUTH_ERROR_KEYS: Record<string, string> = {
+  oauth_denied: "oauthCancelled",
+  OAUTH_ACCOUNT_EXISTS: "oauthAccountExists",
+  OAUTH_ACCOUNT_INACTIVE: "oauthAccountInactive",
+  OAUTH_EMAIL_REQUIRED: "oauthEmailRequired",
+  OAUTH_NOT_CONFIGURED: "oauthNotConfigured",
+}
+
+const GoogleIcon = () => (
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.75h3.56c2.08-1.92 3.28-4.74 3.28-8.08Z" />
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.67l-3.56-2.75c-.98.66-2.24 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" />
+    <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z" />
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.5 10.5 0 0 0 12 1 11 11 0 0 0 2.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" />
+  </svg>
+)
+
+const FacebookIcon = () => (
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+    <path fill="#1877F2" d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3.01 1.79-4.67 4.53-4.67 1.31 0 2.68.23 2.68.23V7.8h-1.51c-1.49 0-1.96.93-1.96 1.88V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12Z" />
+  </svg>
+)
+
+const oauthStartUrl = (provider: "google" | "facebook") => {
+  const base = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/+$/, "")
+  const url = new URL(`${base}/auth/oauth/${provider}/start`)
+  url.searchParams.set("success_redirect", `${window.location.origin}/dashboard`)
+  url.searchParams.set("failure_redirect", `${window.location.origin}/login`)
+  return url.toString()
+}
+
 const Login = () => {
   const navigate = useNavigate()
   const location = useLocation()
@@ -30,6 +61,13 @@ const Login = () => {
   const from =
     (location.state as { from?: { pathname?: string } } | null)?.from
       ?.pathname ?? "/dashboard"
+
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get("oauth_error")
+    if (!code) return
+    setError(t(OAUTH_ERROR_KEYS[code] ?? "oauthFailed"))
+    navigate("/login", { replace: true, state: location.state })
+  }, [location.search, location.state, navigate, t])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -121,6 +159,28 @@ const Login = () => {
             <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
               {t("loginDescription")}
             </p>
+          </div>
+
+          <div className="mb-6 space-y-3">
+            <a
+              href={oauthStartUrl("google")}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground no-underline transition-colors hover:border-primary"
+            >
+              <GoogleIcon />
+              <span>{t("continueWithGoogle")}</span>
+            </a>
+            <a
+              href={oauthStartUrl("facebook")}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground no-underline transition-colors hover:border-primary"
+            >
+              <FacebookIcon />
+              <span>{t("continueWithFacebook")}</span>
+            </a>
+            <div className="flex items-center gap-3 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              <span>{t("or")}</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

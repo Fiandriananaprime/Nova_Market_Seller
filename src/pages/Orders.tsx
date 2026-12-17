@@ -6,7 +6,6 @@ import {
   Truck,
   CheckCircle2,
   Clock,
-  Package,
   Kanban,
   LayoutList,
   ChevronRight,
@@ -16,10 +15,11 @@ import {
   MessageCircle,
   Printer,
   Navigation,
+  XCircle,
 } from "lucide-react"
 import { formatMGA, formatFullMGA } from "@/hook/format"
 import { getAllOrders, getOrderById, updateOrder } from "@/service/order"
-import type { Order as ApiOrder, OrderCounts, OrderStatus } from "@/type/order"
+import type { Order as ApiOrder, OrderStatus } from "@/type/order"
 import {
   PageHeader,
   Button,
@@ -37,33 +37,27 @@ import {
 } from "@/components/ui"
 
 const PIPELINE_COLUMNS: { status: OrderStatus; label: string; icon: typeof Clock }[] = [
-  { status: "pending", label: "En attente", icon: Clock },
-  { status: "confirmed", label: "Confirmée", icon: CheckCircle2 },
-  { status: "processing", label: "En traitement", icon: Package },
-  { status: "shipped", label: "Expédiée", icon: Truck },
-  { status: "delivered", label: "Livrée", icon: CheckCircle2 },
+  { status: "pending", label: "orders.pending", icon: Clock },
+  { status: "confirmed", label: "orders.confirmed", icon: CheckCircle2 },
+  { status: "out_of_delivery", label: "orders.out_of_delivery", icon: Truck },
+  { status: "delivered", label: "orders.delivered", icon: CheckCircle2 },
+  { status: "cancelled", label: "orders.cancelled", icon: XCircle },
 ]
 
 const TRANSITION_NEXT: Record<OrderStatus, OrderStatus | null> = {
   pending: "confirmed",
-  confirmed: "processing",
-  processing: "shipped",
-  preparing: "shipped",
-  shipped: "delivered",
+  confirmed: "out_of_delivery",
+  out_of_delivery: "delivered",
   delivered: null,
   cancelled: null,
-  refunded: null,
 }
 
 const TRANSITION_ACTION_LABELS: Record<OrderStatus, string> = {
-  pending: "Confirmer la commande",
-  confirmed: "Lancer le traitement",
-  processing: "Marquer expédiée",
-  preparing: "Marquer expédiée",
-  shipped: "Marquer comme livrée",
-  delivered: "Commande terminée",
-  cancelled: "Commande annulée",
-  refunded: "Commande remboursée",
+  pending: "orders.confirmOrder",
+  confirmed: "orders.markOutForDelivery",
+  out_of_delivery: "orders.markDelivered",
+  delivered: "orders.completed",
+  cancelled: "orders.cancelled",
 }
 
 type OrderRow = Omit<ApiOrder, "items"> & {
@@ -100,17 +94,8 @@ const Orders = () => {
   const [listTotal, setListTotal] = useState(0)
   const [pipelinePage, setPipelinePage] = useState(1)
   const [pipelineTotalPages, setPipelineTotalPages] = useState(1)
+  const [pipelineTotal, setPipelineTotal] = useState(0)
   const [loadingMorePipeline, setLoadingMorePipeline] = useState(false)
-  const [orderCounts, setOrderCounts] = useState<OrderCounts>({
-    pending: 0,
-    confirmed: 0,
-    processing: 0,
-    preparing: 0,
-    shipped: 0,
-    delivered: 0,
-    cancelled: 0,
-    refunded: 0,
-  })
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null)
@@ -121,7 +106,7 @@ const Orders = () => {
 
   const PAGE_SIZE = 8
   const PIPELINE_PAGE_SIZE = 40
-  const totalOrderCount = Object.values(orderCounts).reduce((total, count) => total + (count ?? 0), 0)
+  const totalOrderCount = viewMode === "pipeline" ? pipelineTotal : listTotal
 
   const loadOrders = useCallback(async (requestedPage: number, append: boolean, isPipeline: boolean) => {
     const requestId = ++requestIdRef.current
@@ -137,10 +122,10 @@ const Orders = () => {
       if (requestId !== requestIdRef.current) return
       const nextOrders = response.data.map(toOrderRow)
       setLocalOrders((current) => append ? [...current, ...nextOrders] : nextOrders)
-      setOrderCounts({ ...response.counts, preparing: response.counts.preparing ?? 0 })
       if (isPipeline) {
         setPipelinePage(requestedPage)
         setPipelineTotalPages(response.meta.totalPages)
+        setPipelineTotal(response.meta.total)
       } else {
         setListTotal(response.meta.total)
       }
@@ -265,7 +250,6 @@ const Orders = () => {
           </button>
 
           {PIPELINE_COLUMNS.map((col) => {
-            const count = orderCounts[col.status]
             return (
               <button
                 key={col.status}
@@ -276,7 +260,7 @@ const Orders = () => {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                {col.label} ({count})
+                {t(col.label)}
               </button>
             )
           })}
@@ -306,7 +290,7 @@ const Orders = () => {
                       <Icon size={13} />
                     </div>
                     <span className="font-display font-bold text-xs text-foreground truncate">
-                      {col.label}
+                      {t(col.label)}
                     </span>
                   </div>
 
@@ -372,7 +356,7 @@ const Orders = () => {
                               disabled={updatingOrderId === order.id}
                               className="w-full mt-1.5 py-1.5 px-2 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-white text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <span>{TRANSITION_ACTION_LABELS[order.status]}</span>
+                              <span>{t(TRANSITION_ACTION_LABELS[order.status])}</span>
                               <ArrowRight size={12} />
                             </button>
                           )}
@@ -503,7 +487,7 @@ const Orders = () => {
               </Button>
 
               <div className="flex items-center gap-2">
-                {selectedOrder.status !== "cancelled" && selectedOrder.status !== "delivered" && selectedOrder.status !== "refunded" && (
+                {(selectedOrder.status === "pending" || selectedOrder.status === "confirmed") && (
                   <Button
                     size="sm"
                     variant="danger"
@@ -521,7 +505,7 @@ const Orders = () => {
                     disabled={updatingOrderId === selectedOrder.id}
                     onClick={() => handleAdvanceStatus(selectedOrder.id)}
                   >
-                    {TRANSITION_ACTION_LABELS[selectedOrder.status]}
+                    {t(TRANSITION_ACTION_LABELS[selectedOrder.status])}
                   </Button>
                 )}
               </div>

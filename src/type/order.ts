@@ -1,24 +1,13 @@
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "partially_refunded"
 export type DeliveryMethod = "standard" | "express" | "pickup"
 export type PaymentMethod = "mvola" | "orange_money" | "card" | "cod"
-export type OrderStatus = "pending" | "confirmed" | "processing" | "preparing" | "shipped" | "delivered" | "cancelled" | "refunded"
+export type OrderStatus = "pending" | "confirmed" | "out_of_delivery" | "delivered" | "cancelled"
 
 export interface PaginationMeta {
     page: number
     limit: number
     total: number
     totalPages: number
-}
-
-export interface OrderCounts {
-    pending: number
-    confirmed: number
-    processing: number
-    preparing?: number
-    shipped: number
-    delivered: number
-    cancelled: number
-    refunded: number
 }
 
 export interface GetSellerOrdersQuery {
@@ -32,7 +21,6 @@ export interface GetSellerOrdersQuery {
 export interface GetSellerOrdersResponse {
     data: Order[]
     meta: PaginationMeta
-    counts: OrderCounts
 }
 
 export interface Order {
