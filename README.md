@@ -67,3 +67,9 @@ src/
 ├── types/
 ├── App.tsx
 └── main.tsx
+
+## Shared contracts
+
+- `@Fiandriananaprime/nova_api_type` is pinned to exact version `2.0.1` for shared API types.
+- Product images are uploaded directly to Firebase Storage and only `{ path, isDefault }` is sent to the backend.
+- Install with `npm ci` (read access to GitHub Packages required). Verify with `npm test` and `npm run build`. CI runs on pull requests.
