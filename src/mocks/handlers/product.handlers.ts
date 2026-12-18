@@ -57,4 +57,38 @@ export const productHandlers = [
     if (!c) return notFound();
     return HttpResponse.json({ ...c, products: db.products.filter((p: any) => p.categoryId === c.id) });
   }),
+
+  http.get(`${API_ORIGIN}/seller/dashboard`, () => {
+    const recentOrders = (db.orders || []).slice(0, 6);
+    const topProducts = (db.products || []).slice(0, 5).map((p: any) => ({ ...p, units: 10 + (p.id.length % 20), revenue: p.price * 10, growth: 5 }));
+    const revenueSeries = ['Jan','Feb','Mar','Apr','May','Jun'].map((m, i) => ({ month: m, revenue: 100000 + i * 25000, orders: 5 + i * 3 }));
+    return HttpResponse.json({
+      metrics: { customer: 120, revenue: 500000, orders: db.orders.length, products: db.products.length, lowStock: 3, revenueChangePct: 12, ordersChangePct: 8, customerChangePct: 5, productsChangePct: 2, lowStockChangePct: -1 },
+      revenueSeries,
+      recentOrders,
+      topProducts,
+    });
+  }),
+
+  http.get(`${API_ORIGIN}/seller/reviews`, ({ request }) => {
+    const url = new URL(request.url);
+    const { page, limit } = parsePage(url);
+    const storeId = url.searchParams.get('storeId');
+    const items = (db.products || []).slice(0, 8).map((p: any, i: number) => ({
+      id: `review-${i + 1}`, storeId: storeId || p.storeId, productId: p.id, productName: p.name,
+      customerId: `buyer-${i + 1}`, customerName: `Buyer ${i + 1}`,
+      rating: 4 + (i % 2), comment: 'Great product!', date: new Date().toISOString(),
+      replied: false, reply: null, replyDate: '', status: 'published',
+    }));
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const data = items.slice((page - 1) * limit, page * limit);
+    const breakdown: any = { 1:0,2:0,3:0,4:0,5:0 };
+    data.forEach((r: any) => breakdown[r.rating] = (breakdown[r.rating] || 0) + 1);
+    return HttpResponse.json({ data, meta: { page, limit, total, totalPages }, averageRating: 4.5, ratingBreakdown: breakdown });
+  }),
+  http.post(`${API_ORIGIN}/seller/reviews/:id/reply`, async ({ params, request }) => {
+    const body = (await request.json()) as any;
+    return HttpResponse.json({ id: params.id, reply: body.reply, replied: true, replyDate: new Date().toISOString() });
+  }),
 ];
