@@ -12,8 +12,8 @@ async function enableMocking() {
   await worker.start({
     serviceWorker: { url: '/mockServiceWorker.js' },
     onUnhandledFrame: ({ frame, defaults }: any) => {
-      const url = (frame as any)?.request?.url ?? ''
-      if (url.startsWith(apiUrl) && apiUrl) defaults.error()
+      const url = (frame as any)?.data?.request?.url ?? (frame as any)?.request?.url ?? ''
+      if (url.startsWith(apiUrl) && apiUrl) throw new Error(`[MSW] Unhandled API request: ${url}`)
     },
   })
 }
