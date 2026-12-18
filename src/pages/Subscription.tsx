@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { getApiErrorMessage } from "@/hook/apiError"
 import { useNavigate } from "react-router"
 import { motion, useReducedMotion } from "motion/react"
 import {
@@ -453,7 +454,7 @@ const Subscription = () => {
           : null)
         setPlans(mergePlans(availablePlans))
       })
-      .catch(() => setError("Impossible de charger l'abonnement et les offres."))
+      .catch((error) => setError(getApiErrorMessage(error, "Impossible de charger l'abonnement et les offres.")))
       .finally(() => setLoading(false))
   }, [])
 
@@ -485,8 +486,8 @@ const Subscription = () => {
         }
         showToast(`Abonnement mis à jour vers ${plan.name}.`)
       }
-    } catch {
-      setError("Impossible de modifier l'abonnement. Réessayez.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de modifier l'abonnement. Réessayez."))
     } finally {
       setSaving(false)
     }
@@ -560,8 +561,8 @@ const Subscription = () => {
                   await cancelSubscription()
                   setCurrentPlan("free")
                   showToast("Abonnement annulé.")
-                } catch {
-                  setError("Impossible d'annuler l'abonnement. Réessayez.")
+                } catch (error) {
+                  setError(getApiErrorMessage(error, "Impossible d'annuler l'abonnement. Réessayez."))
                 } finally {
                   setSaving(false)
                 }

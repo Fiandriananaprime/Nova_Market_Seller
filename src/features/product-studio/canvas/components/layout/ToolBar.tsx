@@ -125,7 +125,7 @@ export const ToolBar = () => {
     <div className="h-10 bg-card border-b border-border flex items-center px-4 gap-0.5 col-span-full shrink-0">
       {tools.map((item) => {
         if (item.id.startsWith('sep')) return <div key={item.id} className="w-px h-5 bg-border mx-1" />
-        if (item.id === 'shape') return <ShapeMenu key="shape" addLayer={addLayer} />
+        if (item.id === 'shape') return <ShapeMenu key="shape" addLayer={addLayer as unknown as (layer: Record<string, unknown>) => void} />
         if (!item.icon || !item.label || !item.action) return null
         const Icon = item.icon
         return (

@@ -23,8 +23,8 @@ api.interceptors.request.use(
     const method = (config.method ?? 'get').toUpperCase()
     const safeMethods = ['GET', 'HEAD', 'OPTIONS']
     if (!safeMethods.includes(method)) {
-      const { data } = await baseApi.get<CsrfToken>('/auth/csrf')
-      config.headers['X-CSRF-Token'] = data.token
+      const { data } = await baseApi.get<CsrfToken>('/auth/access/csrf')
+      config.headers['X-CSRF-Token'] = data.csrfToken
     }
 
     return config

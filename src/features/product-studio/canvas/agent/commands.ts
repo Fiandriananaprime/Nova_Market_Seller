@@ -4,7 +4,7 @@ import { relayoutActiveFrame } from '@/features/product-studio/canvas/store/useA
 import { getTextBounds, createMeasureContext } from '@/features/product-studio/canvas/engine/textMeasure'
 import { AD_FORMATS } from '@/features/product-studio/canvas/brand/formats'
 import { getBrandColor } from '@/features/product-studio/canvas/brand/palette'
-import type { FontWeight, LayerConstraints, TextLayer } from '@/features/product-studio/canvas/types/design'
+import type { FontWeight, LayerConstraints, ShapeType, TextLayer } from '@/features/product-studio/canvas/types/design'
 
    
                                                                              
@@ -184,7 +184,7 @@ const COMMANDS: Record<string, CommandDef> = {
         width: (a.width as number) ?? 200,
         height: (a.height as number) ?? 200,
         rotation: 0,
-        shape: (a.shape as string) ?? 'rectangle',
+        shape: (a.shape as ShapeType) ?? 'rectangle',
         fill: getBrandColor((a.colorToken as string) ?? 'brand-dark'),
         borderRadius: (a.borderRadius as number) ?? 7,
       })

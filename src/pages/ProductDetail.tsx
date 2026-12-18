@@ -43,7 +43,7 @@ const ProductDetail = () => {
     getProductById(id).then((result) => {
       if (!active) return
       setProduct(result)
-      setSelectedImage(result.images?.find((image) => image.isDefault)?.url ?? result.images?.[0]?.url ?? null)
+      setSelectedImage(result.images?.find((image) => image.isDefault)?.path ?? result.images?.[0]?.path ?? null)
     }).catch((requestError: unknown) => {
       if (!active) return
       if (typeof requestError === "object" && requestError !== null && "response" in requestError && (requestError as { response?: { status?: number } }).response?.status === 404) {
@@ -141,15 +141,15 @@ const ProductDetail = () => {
               <ProductImage src={selectedImage ?? undefined} alt={product.name} className="h-full w-full object-contain" fallbackIcon={<Package size={36}/>}/>
             </div>
             {images.length > 0 && <div className="mt-3 grid grid-cols-4 gap-1 ">
-              {images.filter((image) => image.url !== selectedImage).map((image, index) => <button key={`${image.url}-${index}`} type="button" onClick={() => setSelectedImage(image.url)} aria-label={`Afficher l’image ${index + 1}${image.isDefault ? ", image par défaut" : ""}`} aria-pressed={selectedImage === image.url} className={`relative aspect-square overflow-hidden rounded-lg border-2 bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selectedImage === image.url ? "border-primary" : "border-border/70"}`}>
-                <ProductImage src={image.url} alt={`${product.name} — image ${index + 1}`} className="h-full w-full object-cover"/>
+              {images.filter((image) => image.path !== selectedImage).map((image, index) => <button key={`${image.path}-${index}`} type="button" onClick={() => setSelectedImage(image.path)} aria-label={`Afficher l’image ${index + 1}${image.isDefault ? ", image par défaut" : ""}`} aria-pressed={selectedImage === image.path} className={`relative aspect-square overflow-hidden rounded-lg border-2 bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selectedImage === image.path ? "border-primary" : "border-border/70"}`}>
+                <ProductImage src={image.path} alt={`${product.name} — image ${index + 1}`} className="h-full w-full object-cover"/>
                 {image.isDefault && <span className="absolute inset-x-0 bottom-0 bg-foreground/80 px-1 py-1 text-center text-[10px] font-semibold text-background">Par défaut</span>}
               </button>)}
             </div>}
           </CardBody>
         </Card>
         <Card><CardHeader><CardTitle>Caractéristiques</CardTitle></CardHeader><CardBody>
-              {Object.entries(product.specs ?? {}).length ? <dl className="divide-y divide-border/60">{Object.entries(product.specs ?? {}).map(([key, value]) => <DetailRow key={key} label={key} value={value}/>)}</dl> : <p className="text-sm text-muted-foreground">Aucune caractéristique renseignée.</p>}
+              {Object.entries(product.specs ?? {}).length ? <dl className="divide-y divide-border/60">{Object.entries(product.specs ?? {}).map(([key, value]) => <DetailRow key={key} label={key} value={String(value)}/>)}</dl> : <p className="text-sm text-muted-foreground">Aucune caractéristique renseignée.</p>}
           </CardBody>
         </Card>
       </div>

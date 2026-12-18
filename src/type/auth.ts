@@ -1,5 +1,8 @@
-export type UserRole = "buyer" | "seller" | "admin"
-export type UserStatus = "active" | "suspended"
+import type { CsrfToken as SharedCsrfToken } from "@Fiandriananaprime/nova_api_type"
+import type { UserRole as SharedUserRole, UserStatus as SharedUserStatus } from "@Fiandriananaprime/nova_api_type/auth"
+
+export type UserRole = SharedUserRole
+export type UserStatus = SharedUserStatus
 
 export interface User {
   id: string
@@ -30,6 +33,4 @@ export interface AuthMe {
   phoneVerified: boolean
 }
 
-export interface CsrfToken {
-  token: string
-}
+export type CsrfToken = SharedCsrfToken
