@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { getApiErrorMessage } from "@/hook/apiError"
 import {
   Users,
   UserPlus,
@@ -52,7 +53,7 @@ export const TeamTab = ({
         role: member.role as Member["role"],
         status: member.status === "invited" ? "invited" : "active",
       }))))
-      .catch(() => setError("Impossible de charger l'équipe."))
+      .catch((error) => setError(getApiErrorMessage(error, "Impossible de charger l'équipe.")))
       .finally(() => setLoading(false))
   }, [])
 
@@ -73,8 +74,8 @@ export const TeamTab = ({
       setShowInviteModal(false)
       setInviteEmail("")
       showToast(`Invitation envoyée à ${member.email}`)
-    } catch {
-      setError("Impossible d'envoyer cette invitation.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible d'envoyer cette invitation."))
     } finally {
       setSaving(false)
     }
@@ -85,8 +86,8 @@ export const TeamTab = ({
       await deleteTeamMember(id)
       setMembers((prev) => prev.filter((member) => member.id !== id))
       showToast("Membre retiré de l'équipe.")
-    } catch {
-      setError("Impossible de retirer ce membre.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de retirer ce membre."))
     }
   }
 

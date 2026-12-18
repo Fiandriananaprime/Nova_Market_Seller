@@ -1,8 +1,8 @@
 import type { PaginationMeta } from "@/type/order"
+import type { ProductImage as SharedProductImage, ProductImageUploadResponse as SharedProductImageUploadResponse, ProductSpecs, ProductVariant } from "@Fiandriananaprime/nova_api_type/products"
 
-export interface ProductSpecs {
-  [key: string]: string;
-}
+export type { ProductSpecs, ProductVariant };
+
 export type RatingCount = {
   all: number;
   "1": number;
@@ -16,10 +16,7 @@ export type productStatus = 'active' | 'inactive';
 export type productStatusDto = 'draft' | 'pending' | 'approved' | 'rejected';
 export type productModerationStatus = productStatusDto;
 export type ProductListStatus = productStatus | productModerationStatus;
-export interface ProductImage {
-  url: string;
-  isDefault: boolean;
-}
+export type ProductImage = Required<Pick<SharedProductImage, "path" | "isDefault">>;
 export interface CategoryAttribute {
   key: string
   label: string
@@ -35,13 +32,7 @@ export interface Category {
 export interface CategoryDetails extends Category {
   attributes: CategoryAttribute[]
 }
-export interface ProductImageUploadResponse {
-  url: string
-}
-export interface ProductVariant {
-  name?: string;
-  values?: string[];
-}
+export type ProductImageUploadResponse = SharedProductImageUploadResponse;
 
 export interface Product {
   id: string;

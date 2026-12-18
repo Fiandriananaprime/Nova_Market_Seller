@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react"
+import { useEffect, useState } from "react"
+import { getApiErrorMessage } from "@/hook/apiError"
 import { useNavigate } from "react-router"
 import { CreditCard, Plus, Trash2, Sparkles } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardBody, Button, Badge } from "@/components/ui"
@@ -28,8 +29,8 @@ export const PaymentsTab = ({ showToast }: { showToast: (msg: string) => void })
       const [payoutMethods, currentSubscription] = await Promise.all([getPayoutMethods(), getSubscription()])
       setMethods(payoutMethods)
       setSubscription(currentSubscription)
-    } catch {
-      setError("Impossible de charger les méthodes de versement et l'abonnement.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de charger les méthodes de versement et l'abonnement."))
     } finally {
       setLoading(false)
     }
@@ -47,8 +48,8 @@ export const PaymentsTab = ({ showToast }: { showToast: (msg: string) => void })
       setForm({ type: "mvola", accountName: "", account: "", isDefault: false })
       setShowAddForm(false)
       showToast("Méthode de versement ajoutée.")
-    } catch {
-      setError("Impossible d'ajouter cette méthode de versement.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible d'ajouter cette méthode de versement."))
     } finally {
       setSaving(false)
     }
@@ -59,8 +60,8 @@ export const PaymentsTab = ({ showToast }: { showToast: (msg: string) => void })
       await deletePayoutMethod(method.id)
       setMethods((current) => current.filter((item) => item.id !== method.id))
       showToast("Méthode de versement supprimée.")
-    } catch {
-      setError("Impossible de supprimer cette méthode de versement.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de supprimer cette méthode de versement."))
     }
   }
 

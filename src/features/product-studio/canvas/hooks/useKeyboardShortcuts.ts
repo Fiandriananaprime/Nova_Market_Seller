@@ -204,7 +204,7 @@ export const useKeyboardShortcuts = () => {
       if (isMeta && e.key === 'v') {
         if (clipboard.length > 0) {
           // One snapshot; copies get fresh group ids and end up selected.
-          state.addLayers(buildCopies(clipboard))
+          state.addLayers(buildCopies(clipboard) as unknown as Parameters<typeof state.addLayers>[0])
         } else if (frameClipboard) {
           // No layer clipboard — paste the copied frame as a new frame.
           useWorkspaceStore.getState().duplicateFrame(frameClipboard)
@@ -218,7 +218,7 @@ export const useKeyboardShortcuts = () => {
         const selected = state.getSelectedLayers().filter((l) => l.type !== 'background')
         if (selected.length > 0) {
           // One snapshot; copies get fresh group ids and end up selected.
-          state.addLayers(buildCopies(selected, ' copy'))
+          state.addLayers(buildCopies(selected, ' copy') as unknown as Parameters<typeof state.addLayers>[0])
         } else {
           // No layers selected — duplicate the selected/active frame instead.
           const ws = useWorkspaceStore.getState()

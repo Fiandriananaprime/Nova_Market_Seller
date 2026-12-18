@@ -1,4 +1,4 @@
-import { useState, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
+import { useEffect, useState, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import SpotlightCard from "@/components/SpotlightCard";
+import { getCachedImageUrl, isDirectImageSrc, resolveImageUrl } from "@/lib/firebase";
 
                                                                                
 export type BadgeVariant =
@@ -209,8 +210,32 @@ export const ProductImage = ({
   fallbackIcon?: ReactNode;
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [resolvedSrc, setResolvedSrc] = useState<string | undefined>(() => getCachedImageUrl(src));
 
-  if (!src || hasError) {
+  useEffect(() => {
+    let active = true;
+    setHasError(false);
+    if (!src) {
+      setResolvedSrc(undefined);
+      return;
+    }
+    if (isDirectImageSrc(src)) {
+      setResolvedSrc(src);
+      return;
+    }
+    const cached = getCachedImageUrl(src);
+    if (cached) {
+      setResolvedSrc(cached);
+      return;
+    }
+    setResolvedSrc(undefined);
+    resolveImageUrl(src)
+      .then((url) => { if (active) setResolvedSrc(url); })
+      .catch(() => { if (active) setHasError(true); });
+    return () => { active = false; };
+  }, [src]);
+
+  if (!src || hasError || !resolvedSrc) {
     return (
       <div
         className={`bg-gradient-to-br from-primary/10 via-muted to-muted/80 border border-border flex flex-col items-center justify-center text-primary/70 select-none ${className}`}
@@ -223,7 +248,7 @@ export const ProductImage = ({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       onError={() => setHasError(true)}
       className={`object-cover ${className}`}

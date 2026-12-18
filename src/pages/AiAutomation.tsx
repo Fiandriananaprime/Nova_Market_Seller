@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { getApiErrorMessage } from "@/hook/apiError"
 import { useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Activity, ArrowRight, Bot, CircleAlert, Clock3, Expand, LockKeyhole, MessageSquarePlus, Minimize2, Search, Send, Sparkles, Workflow, X } from "lucide-react"
@@ -46,7 +47,7 @@ const AiAutomation = () => {
         if (plan === "free" || plan === "pro" || plan === "max") setSellerPlan(plan)
         else setPlanError("Votre offre actuelle n'est pas disponible.")
       })
-      .catch(() => setPlanError("Impossible de charger votre offre."))
+      .catch((error) => setPlanError(getApiErrorMessage(error, "Impossible de charger votre offre.")))
       .finally(() => setPlanLoading(false))
   }, [])
 
@@ -129,8 +130,8 @@ const Assistant = ({ planName, quota }: { planName: string; quota: string }) => 
       const answer = response.message ?? response.content
       if (!answer) throw new Error("AI response had no message")
       setMessages((items) => [...items, { role: "assistant", content: answer }])
-    } catch {
-      setSendError(t("aiAutomation.sendError", "Le message n'a pas pu Ãªtre envoyÃ©. RÃ©essayez."))
+    } catch (error) {
+      setSendError(getApiErrorMessage(error, t("aiAutomation.sendError", "Le message n'a pas pu Ãªtre envoyÃ©. RÃ©essayez.")))
     } finally {
       setIsSending(false)
     }
@@ -404,8 +405,8 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
     setError(null)
     try {
       setAutomations(await getAutomations())
-    } catch {
-      setError(t("aiAutomation.automationLoadError", "Impossible de charger les automatisations."))
+    } catch (error) {
+      setError(getApiErrorMessage(error, t("aiAutomation.automationLoadError", "Impossible de charger les automatisations.")))
     } finally {
       setLoading(false)
     }
@@ -434,8 +435,8 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
       })
       setAutomations((current) => [...current, automation])
       setSelected(null)
-    } catch {
-      setError(t("aiAutomation.automationSaveError", "Impossible d'enregistrer cette automatisation."))
+    } catch (error) {
+      setError(getApiErrorMessage(error, t("aiAutomation.automationSaveError", "Impossible d'enregistrer cette automatisation.")))
     } finally {
       setSaving(false)
     }
@@ -446,8 +447,8 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
     try {
       const updated = await updateAutomation(automation.id, { enabled })
       setAutomations((current) => current.map((item) => item.id === automation.id ? updated : item))
-    } catch {
-      setError(t("aiAutomation.automationUpdateError", "Impossible de modifier cette automatisation."))
+    } catch (error) {
+      setError(getApiErrorMessage(error, t("aiAutomation.automationUpdateError", "Impossible de modifier cette automatisation.")))
     }
   }
 
@@ -455,8 +456,8 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
     try {
       await deleteAutomation(automation.id)
       setAutomations((current) => current.filter((item) => item.id !== automation.id))
-    } catch {
-      setError(t("aiAutomation.automationDeleteError", "Impossible de supprimer cette automatisation."))
+    } catch (error) {
+      setError(getApiErrorMessage(error, t("aiAutomation.automationDeleteError", "Impossible de supprimer cette automatisation.")))
     }
   }
 

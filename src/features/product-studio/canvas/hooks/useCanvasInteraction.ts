@@ -340,7 +340,7 @@ export const useCanvasInteraction = () => {
             })
             // addLayers preserves input order and selects the clones in one
             // undo step, so the clone of `hitId` sits at the same index as `hitId`.
-            const newIds = useDesignStore.getState().addLayers(clones)
+            const newIds = useDesignStore.getState().addLayers(clones as unknown as Parameters<ReturnType<typeof useDesignStore.getState>['addLayers']>[0])
             const hitIdx = sel.findIndex((l) => l.id === hitId)
             targetId = hitIdx >= 0 ? newIds[hitIdx] : (newIds[newIds.length - 1] ?? hitId)
             useDesignStore.setState({ activeLayerId: targetId })

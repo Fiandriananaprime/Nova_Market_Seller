@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { getApiErrorMessage } from "@/hook/apiError"
 import {
   Webhook,
   Key,
@@ -74,7 +75,7 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
           wooCommerce: typeof integrationPrefs.wooCommerce === "boolean" ? integrationPrefs.wooCommerce : current.wooCommerce,
         }))
       })
-      .catch(() => setError("Impossible de charger les intégrations et les clés API."))
+      .catch((error) => setError(getApiErrorMessage(error, "Impossible de charger les intégrations et les clés API.")))
       .finally(() => setLoading(false))
   }, [])
 
@@ -92,8 +93,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
       try {
         setApiKey(await rotateSellerApiKey())
         triggerToast("Clé API régénérée.")
-      } catch {
-        setError("Impossible de régénérer la clé API.")
+      } catch (error) {
+        setError(getApiErrorMessage(error, "Impossible de régénérer la clé API."))
       } finally {
         setSaving(false)
       }
@@ -104,8 +105,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
     try {
       const result = await testSellerWebhook(webhook.id)
       triggerToast(result.message ?? `Test envoyé : ${result.status ?? "résultat reçu"}.`)
-    } catch {
-      setError(`Le test du webhook ${webhook.url} a échoué.`)
+    } catch (error) {
+      setError(getApiErrorMessage(error, `Le test du webhook ${webhook.url} a échoué.`))
     }
   }
 
@@ -119,8 +120,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
       setNewWebhookUrl("")
       setShowNewWebhookModal(false)
       triggerToast("Endpoint webhook ajouté.")
-    } catch {
-      setError("Impossible d'ajouter cet endpoint webhook.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible d'ajouter cet endpoint webhook."))
     } finally {
       setSaving(false)
     }
@@ -131,8 +132,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
       await deleteSellerWebhook(id)
       setWebhooks((current) => current.filter((webhook) => webhook.id !== id))
       triggerToast("Webhook supprimé.")
-    } catch {
-      setError("Impossible de supprimer ce webhook.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de supprimer ce webhook."))
     }
   }
 
@@ -142,8 +143,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
       setWebhooks((current) => current.map((item) => item.id === webhook.id
         ? { ...updated, active: updated.active ?? updated.enabled ?? !webhook.active, events: updated.events ?? item.events }
         : item))
-    } catch {
-      setError("Impossible de modifier ce webhook.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible de modifier ce webhook."))
     }
   }
 
@@ -159,8 +160,8 @@ export const IntegrationsTab = ({ showToast, onShowToast }: IntegrationsTabProps
         wooCommerce: typeof updated.wooCommerce === "boolean" ? updated.wooCommerce : current.wooCommerce,
       }))
       triggerToast("Paramètres des intégrations enregistrés.")
-    } catch {
-      setError("Impossible d'enregistrer les intégrations.")
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Impossible d'enregistrer les intégrations."))
     } finally {
       setSaving(false)
     }

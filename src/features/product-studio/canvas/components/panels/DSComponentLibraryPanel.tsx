@@ -53,7 +53,7 @@ export const DSComponentLibraryPanel = () => {
       specs = specs.map((s) => ({ ...s, groupId }))
     }
 
-    addLayers(specs)
+    addLayers(specs as unknown as Parameters<typeof addLayers>[0])
   }
 
   return (

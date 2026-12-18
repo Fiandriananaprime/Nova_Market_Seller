@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react"
 import { formatMGA } from "@/hook/format"
+import { useStore } from "@/context/useStore"
+import { resolveImageUrl } from "@/lib/firebase"
 import { createProduct, deleteProduct, getAllProducts, getCategories, getCategoryById, getProductById, submitProductForReview, updateProduct, updateProductStatus, uploadProductImage } from "@/service/product"
 import type { Category, CategoryDetails, Product as ApiProduct, ProductInput, ProductSpecs, productModerationStatus, productStatus } from "@/type/product"
 import {
@@ -55,7 +57,7 @@ interface ProductRow {
 }
 
 const toProductRow = (product: ApiProduct):ProductRow => {
-  const images = product.images?.map((image) => image.url) ?? []
+  const images = product.images?.map((image) => image.path) ?? []
   return {
     id: product.id,
     name: product.name,
@@ -69,7 +71,7 @@ const toProductRow = (product: ApiProduct):ProductRow => {
     reviewsCount: product.reviewsCount ?? 0,
     status: product.status,
     moderationStatus: product.moderationStatus,
-    image: images.find((_, index) => product.images?.[index]?.isDefault) ?? images[0] ?? "",
+    image: product.images?.find((image) => image.isDefault)?.path ?? images[0] ?? "",
     images,
     specs: product.specs,
     createdAt: product.createdAt,
@@ -86,14 +88,11 @@ const studioDataUrlToFile = (image: StudioImage):File => {
 };
 
 const isValidDraftInput = (input: ProductInput, price: string, stock: string):boolean => {
-  const validImageUrls = (input.images ?? []).every(({ url }) => {
-    try {
-      const parsed = new URL(url)
-      return parsed.protocol === "https:" || parsed.protocol === "http:"
-    } catch {
-      return false
-    }
-  })
+  const validImagePaths = (input.images ?? []).every(({ path }) =>
+    typeof path === "string"
+    && path.trim().length > 0
+    && !path.startsWith("/")
+    && !/^https?:/i.test(path))
   return input.name.trim().length > 0
     && input.categoryId.length > 0
     && price.trim().length > 0
@@ -102,11 +101,12 @@ const isValidDraftInput = (input: ProductInput, price: string, stock: string):bo
     && stock.trim().length > 0
     && Number.isInteger(input.stock)
     && input.stock >= 0
-    && validImageUrls
+    && validImagePaths
 };
 
 interface ProductFormModalProps {
   product?: ProductRow
+  storeId?: string
   onSave: (p: ProductInput) => Promise<void>
   onAutoSave: (input: ProductInput, id?: string) => Promise<ApiProduct>
   onSubmitReview: (id: string) => Promise<void>
@@ -114,7 +114,7 @@ interface ProductFormModalProps {
   categories: Category[]
 }
 
-const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose, categories }: ProductFormModalProps) => {
+const ProductFormModal = ({ product, storeId, onSave, onAutoSave, onSubmitReview, onClose, categories }: ProductFormModalProps) => {
   const isDraft = !product || product.moderationStatus === "draft" || product.moderationStatus === "rejected"
   const [draftId, setDraftId] = useState(isDraft ? product?.id : undefined)
   const [saving, setSaving] = useState(false)
@@ -122,11 +122,13 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
   const [saveError, setSaveError] = useState<string | null>(null)
   const [uploadingImages, setUploadingImages] = useState(false)
   const [showImageStudio, setShowImageStudio] = useState(false)
+  const [studioImages, setStudioImages] = useState<string[]>([])
   const [categoryDetails, setCategoryDetails] = useState<CategoryDetails | null>(null)
   const [categoryDetailsLoading, setCategoryDetailsLoading] = useState(false)
   const [categoryDetailsError, setCategoryDetailsError] = useState<string | null>(null)
   const [categoryRetry, setCategoryRetry] = useState(0)
   const studioUploadCacheRef = useRef(new Map<string, string>())
+  const studioPathByUrlRef = useRef(new Map<string, string>())
   const draftIdRef = useRef(draftId)
   const revisionRef = useRef(0)
   const firstRenderRef = useRef(true)
@@ -135,7 +137,17 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
   )
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
   const lastSavedPayloadRef = useRef<string | null>(null)
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    name: string
+    sku: string
+    categoryId: string
+    price: string
+    stock: string
+    status: productStatus
+    image: string
+    images: string[]
+    specs: Record<string, string>
+  }>({
     name: product?.name ?? "",
     sku: product?.sku ?? "",
     categoryId: product?.categoryId ?? categories[0]?.id ?? "",
@@ -144,7 +156,7 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
     status: (product?.status ?? "inactive") as productStatus,
     image: product?.image ?? "",
     images: product?.images ?? [],
-    specs: product?.specs ?? {},
+    specs: Object.fromEntries(Object.entries(product?.specs ?? {}).map(([key, value]) => [key, String(value)])),
   })
 
   useEffect(() => {
@@ -195,9 +207,9 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
       price: Number(form.price),
       stock: Number(form.stock),
       status: form.status,
-      images: (form.image ? [form.image, ...form.images.filter((url) => url !== form.image)] : form.images)
+      images: (form.image ? [form.image, ...form.images.filter((path) => path !== form.image)] : form.images)
         .filter(Boolean)
-        .map((url, index) => ({ url, isDefault: index === 0 })),
+        .map((path, index) => ({ path, isDefault: index === 0 })),
       ...(Object.keys(specs).length > 0 ? { specs } : {}),
     }
   }, [categoryAttributes, form])
@@ -300,14 +312,14 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
     setUploadingImages(true)
     setSaveError(null)
     try {
-      const uploaded = await Promise.all(Array.from(files).map(uploadProductImage))
+      const uploaded = await Promise.all(Array.from(files).map((file) => uploadProductImage(file, storeId ?? "")))
       setForm((current) => {
-        const images = [...current.images, ...uploaded.map(({ url }) => url)]
+        const images = [...current.images, ...uploaded.map(({ path }) => path)]
         return { ...current, images, image: current.image || images[0] || "" }
       })
     } catch (error: unknown) {
       console.error("[ProductFormModal] Error uploading product image:", error)
-      setSaveError("Une ou plusieurs photos n’ont pas pu être envoyées. Vérifiez le format et réessayez.")
+      setSaveError("Une ou plusieurs photos n’ont pas pu être envoyées. Vérifiez le format, la taille (10 Mo max) et la configuration Firebase Storage.")
     } finally {
       setUploadingImages(false)
     }
@@ -317,22 +329,43 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
     setUploadingImages(true)
     setSaveError(null)
     try {
-      const urls = await Promise.all(images.map(async (image) => {
-        if (!image.image.startsWith("data:")) return image.image
-        const cachedUrl = studioUploadCacheRef.current.get(image.image)
-        if (cachedUrl) return cachedUrl
-        const { url } = await uploadProductImage(studioDataUrlToFile(image))
-        studioUploadCacheRef.current.set(image.image, url)
-        return url
+      const paths = await Promise.all(images.map(async (image) => {
+        if (!image.image.startsWith("data:")) {
+          return studioPathByUrlRef.current.get(image.image) ?? image.image
+        }
+        const cachedPath = studioUploadCacheRef.current.get(image.image)
+        if (cachedPath) return cachedPath
+        const { path } = await uploadProductImage(studioDataUrlToFile(image), storeId ?? "")
+        studioUploadCacheRef.current.set(image.image, path)
+        return path
       }))
       setForm((current) => ({
         ...current,
-        images: urls,
-        image: urls[0] ?? "",
+        images: paths,
+        image: paths[0] ?? "",
       }))
     } catch (error: unknown) {
       console.error("[ProductFormModal] Error uploading edited product image:", error)
       setSaveError("Les photos modifiées n’ont pas pu être envoyées. Réessayez depuis le Studio photo.")
+    } finally {
+      setUploadingImages(false)
+    }
+  }
+
+  async function openStudio() {
+    setUploadingImages(true)
+    setSaveError(null)
+    try {
+      const resolved = await Promise.all(form.images.map(async (path) => {
+        const url = await resolveImageUrl(path)
+        studioPathByUrlRef.current.set(url, path)
+        return url
+      }))
+      setStudioImages(resolved)
+      setShowImageStudio(true)
+    } catch (error: unknown) {
+      console.error("[ProductFormModal] Error opening image studio:", error)
+      setSaveError("Le Studio photo n’a pas pu charger les images. Vérifiez la configuration Firebase Storage.")
     } finally {
       setUploadingImages(false)
     }
@@ -432,7 +465,7 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
                   variant="outline"
                   size="sm"
                   disabled={uploadingImages || form.images.length === 0}
-                  onClick={() => setShowImageStudio(true)}
+                  onClick={() => void openStudio()}
                 >
                   Ouvrir le Studio photo
                 </Button>
@@ -615,7 +648,7 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
       {showImageStudio && (
         <Suspense fallback={<div role="status" className="fixed inset-0 z-[70] flex items-center justify-center bg-background text-sm text-muted-foreground">Chargement du Studio photo…</div>}>
           <NovaMarketStudio
-            images={form.images}
+            images={studioImages}
             name={form.name}
             onApply={(images) => void handleStudioApply(images)}
             onClose={() => setShowImageStudio(false)}
@@ -629,6 +662,7 @@ const ProductFormModal = ({ product, onSave, onAutoSave, onSubmitReview, onClose
 const Products = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { selectedStore } = useStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("Toutes")
@@ -1133,6 +1167,7 @@ const Products = () => {
       {showForm && (
         <ProductFormModal
           product={editProduct}
+          storeId={selectedStore?.id}
           categories={categories}
           onAutoSave={handleAutoSaveProduct}
           onSubmitReview={handleSubmitReview}

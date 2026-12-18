@@ -1,5 +1,6 @@
 import type { Category, CategoryDetails, Product, ProductImageUploadResponse, ProductInput, GetSellerProductsResponse, ProductListStatus, productStatus } from "@/type/product";
 import { api } from "./axios";
+import { uploadImageToFirebase } from "@/lib/firebase";
 
 export const getAllProducts = async (
   page: number,
@@ -32,13 +33,8 @@ export const getCategoryById = async (id: string): Promise<CategoryDetails> => {
   return response.data
 }
 
-export const uploadProductImage = async (file: File): Promise<ProductImageUploadResponse> => {
-  const formData = new FormData()
-  formData.append("file", file)
-  const response = await api.post<ProductImageUploadResponse>("/seller/products/images", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  })
-  return response.data
+export const uploadProductImage = async (file: File, storeId: string): Promise<{ path: string; url: string }> => {
+  return uploadImageToFirebase(file, storeId)
 }
 
 export const getProductById = async (id: string): Promise<Product> => {
