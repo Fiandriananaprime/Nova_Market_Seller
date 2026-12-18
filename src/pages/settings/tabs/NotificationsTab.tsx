@@ -16,7 +16,7 @@ import {
   ShieldAlert,
 } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardBody, Button, Badge } from "@/components/ui"
-import { getNotificationPreferences, updateNotificationPreferences } from "@/service/seller"
+import { getNotificationPreferences, getSellerProfile, updateNotificationPreferences } from "@/service/seller"
 
 interface NotificationsTabProps {
   showToast?: (msg: string) => void
@@ -46,7 +46,9 @@ export const NotificationsTab = ({ showToast, onShowToast }: NotificationsTabPro
     securityAlerts: true,
   })
 
-  const [alertPhone, setAlertPhone] = useState("+261 34 00 000 00")
+  const [alertPhone, setAlertPhone] = useState("")
+  const [accountEmail, setAccountEmail] = useState("")
+  const [accountPhone, setAccountPhone] = useState("")
   const [digestTime, setDigestTime] = useState("19:00")
   const [dndEnabled, setDndEnabled] = useState(false)
   const [dndStart, setDndStart] = useState("22:00")
@@ -56,6 +58,13 @@ export const NotificationsTab = ({ showToast, onShowToast }: NotificationsTabPro
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    getSellerProfile()
+      .then((profile) => {
+        setAccountEmail(profile.email ?? "")
+        setAccountPhone(profile.phone ?? "")
+        setAlertPhone((current) => current || profile.phone || "")
+      })
+      .catch(() => undefined)
     getNotificationPreferences()
       .then((preferences) => {
         setChannels((current) => ({
@@ -150,7 +159,7 @@ export const NotificationsTab = ({ showToast, onShowToast }: NotificationsTabPro
                 </div>
                 <div>
                   <p className="text-xs font-bold text-foreground">Courriel (Email)</p>
-                  <p className="text-[11px] text-muted-foreground">hei.fiandrianana@gmail.com</p>
+                  <p className="text-[11px] text-muted-foreground">{accountEmail || "—"}</p>
                 </div>
               </div>
               <input
@@ -228,7 +237,7 @@ export const NotificationsTab = ({ showToast, onShowToast }: NotificationsTabPro
             </label>
             <input
               type="tel"
-              value={alertPhone}
+              value={alertPhone || accountPhone}
               onChange={(e) => setAlertPhone(e.target.value)}
               className="w-full max-w-sm px-3.5 py-2 text-sm rounded-xl border border-border bg-card text-foreground focus:outline-none"
             />

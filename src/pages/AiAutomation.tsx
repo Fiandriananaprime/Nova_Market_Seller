@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { getApiErrorMessage } from "@/hook/apiError"
+import { getApiErrorMessage, isNotImplementedError } from "@/hook/apiError"
+import { ComingSoon } from "@/components/ComingSoon"
 import { useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Activity, ArrowRight, Bot, CircleAlert, Clock3, Expand, LockKeyhole, MessageSquarePlus, Minimize2, Search, Send, Sparkles, Workflow, X } from "lucide-react"
@@ -91,6 +92,7 @@ const Assistant = ({ planName, quota }: { planName: string; quota: string }) => 
   const [historyOpen, setHistoryOpen] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [notImplemented, setNotImplemented] = useState(false)
   const [fullScreen, setFullScreen] = useState(false)
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"))
 
@@ -131,7 +133,12 @@ const Assistant = ({ planName, quota }: { planName: string; quota: string }) => 
       if (!answer) throw new Error("AI response had no message")
       setMessages((items) => [...items, { role: "assistant", content: answer }])
     } catch (error) {
-      setSendError(getApiErrorMessage(error, t("aiAutomation.sendError", "Le message n'a pas pu Ãªtre envoyÃ©. RÃ©essayez.")))
+      if (isNotImplementedError(error)) {
+        setNotImplemented(true)
+        setSendError(null)
+      } else {
+        setSendError(getApiErrorMessage(error, t("aiAutomation.sendError", "Le message n'a pas pu Ãªtre envoyÃ©. RÃ©essayez.")))
+      }
     } finally {
       setIsSending(false)
     }
@@ -200,6 +207,7 @@ const Assistant = ({ planName, quota }: { planName: string; quota: string }) => 
               <AssistantWelcome t={t} onSelect={(key) => setInput(t(`aiAutomation.prompt.${key}`))} />
             )}
           </div>
+          {notImplemented && <ComingSoon compact className="mx-4 mt-3" description={t("aiAutomation.backendUnavailable")} />}
           {sendError && <p role="alert" className="px-4 pt-3 text-xs text-destructive">{sendError}</p>}
           {isSending && <p role="status" className="px-4 pt-3 text-xs text-muted-foreground">{t("aiAutomation.thinking", "RÃ©ponse en coursâ€¦")}</p>}
           <AssistantComposer input={input} setInput={setInput} onSend={send} t={t} disabled={isSending} />
@@ -392,6 +400,7 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notImplemented, setNotImplemented] = useState(false)
   const [workflowName, setWorkflowName] = useState("")
   const [workflowDescription, setWorkflowDescription] = useState("")
   const allowed = sellerPlan !== null && canUseAutomationBuilder(sellerPlan)
@@ -406,7 +415,12 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
     try {
       setAutomations(await getAutomations())
     } catch (error) {
-      setError(getApiErrorMessage(error, t("aiAutomation.automationLoadError", "Impossible de charger les automatisations.")))
+      if (isNotImplementedError(error)) {
+        setNotImplemented(true)
+        setError(null)
+      } else {
+        setError(getApiErrorMessage(error, t("aiAutomation.automationLoadError", "Impossible de charger les automatisations.")))
+      }
     } finally {
       setLoading(false)
     }
@@ -482,6 +496,7 @@ const AutomationCenter = ({ sellerPlan }: { sellerPlan: SellerPlan | null }) => 
         <div><h2 className="flex items-center gap-2 text-sm font-semibold"><Workflow size={16} className="text-primary" />{t("aiAutomation.automationIntro")}</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{t(allowed ? "aiAutomation.proIntro" : "aiAutomation.freeIntro")}</p></div>
         <button onClick={() => allowed ? openBuilder("new") : navigate("/subscription")} disabled={!sellerPlan} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white disabled:opacity-50">{t(allowed ? "aiAutomation.create" : "aiAutomation.unlock")}<ArrowRight size={14} /></button>
       </div>
+      {notImplemented && <ComingSoon compact description={t("aiAutomation.backendUnavailable")} />}
       {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       <section className="rounded-2xl border border-border/80 bg-card">
         <div className="border-b border-border/70 p-4"><h2 className="text-sm font-semibold">{t("aiAutomation.savedAutomations", "Vos automatisations")}</h2></div>
