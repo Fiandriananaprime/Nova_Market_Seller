@@ -13,7 +13,6 @@ import {
   CardBody,
   Button,
   Badge,
-  ConfirmModal,
 } from "@/components/ui"
 import { getSellerProfile, getSellerSettings, updateSellerProfile, updateSellerSettings } from "@/service/seller"
 
@@ -28,7 +27,6 @@ export const AccountTab = ({
   )
   const [highContrast, setHighContrast] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
-  const [showCloseModal, setShowCloseModal] = useState(false)
 
   const [form, setForm] = useState({
     firstName: "",
@@ -151,9 +149,13 @@ export const AccountTab = ({
                 <input
                   type="email"
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  readOnly
+                  aria-readonly="true"
+                  className="w-full cursor-not-allowed rounded-xl border border-border bg-muted/40 px-3.5 py-2 text-sm text-muted-foreground focus:outline-none"
                 />
+                <span className="mt-1 block text-[10px] text-muted-foreground">
+                  La modification de l’adresse e-mail passe par la vérification de sécurité.
+                </span>
               </div>
 
               <div>
@@ -422,7 +424,8 @@ export const AccountTab = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => showToast("Boutique mise en pause prolongée")}
+              disabled
+              title="Fonctionnalité non disponible pour le moment"
             >
               Suspendre l'activité
             </Button>
@@ -440,7 +443,8 @@ export const AccountTab = ({
             <Button
               variant="danger"
               size="sm"
-              onClick={() => setShowCloseModal(true)}
+              disabled
+              title="Fonctionnalité non disponible pour le moment"
             >
               Fermer le compte
             </Button>
@@ -448,19 +452,7 @@ export const AccountTab = ({
         </CardBody>
       </Card>
 
-      {showCloseModal && (
-        <ConfirmModal
-          title="Confirmer la clôture de votre compte ?"
-          message="Cette action est irréversible. Toutes vos annonces et avis seront archivés et vos reversements restants seront virés sous 14 jours ouvrés."
-          danger
-          confirmLabel="Oui, demander la clôture"
-          onConfirm={() => {
-            setShowCloseModal(false)
-            showToast("Demande de fermeture transmise au service conformité")
-          }}
-          onCancel={() => setShowCloseModal(false)}
-        />
-      )}
+
     </div>
   )
 }

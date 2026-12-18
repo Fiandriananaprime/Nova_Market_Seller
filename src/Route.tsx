@@ -1,11 +1,12 @@
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes } from "react-router"
+import { Loader2 } from "lucide-react"
 
 import ProtectedRoute from "./components/ProtectedRoute"
 import Shell from "./components/Shell"
 import Login from "./pages/Login"
+import { StoreProvider } from "./context/storeContext"
 
-                  
 const Dashboard = lazy(() => import("./pages/Dashboard"))
 const Subscription = lazy(() => import("./pages/Subscription"))
 const AiAutomation = lazy(() => import("./pages/AiAutomation"))
@@ -22,19 +23,32 @@ const Settings = lazy(() => import("./pages/Settings"))
 const DeliveryTracking = lazy(() => import("./features/delivery-tracking/pages/DeliveryTrackingPage"))
 
 const Loading = () => {
-  return <div>Loading...</div>
-};
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-full flex-col items-center justify-center gap-3 p-6 text-muted-foreground"
+    >
+      <Loader2 size={26} className="animate-spin text-primary" aria-hidden="true" />
+      <span className="text-xs font-medium">Chargement de l’espace marchand…</span>
+    </div>
+  )
+}
 
 const AppRoutes = () => {
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
-        
         <Route path="/login" element={<Login />} />
 
-        
         <Route element={<ProtectedRoute />}>
-          <Route element={<Shell />}>
+          <Route
+            element={
+              <StoreProvider>
+                <Shell />
+              </StoreProvider>
+            }
+          >
             <Route path="/" element={<Dashboard />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/orders" element={<Orders />} />
@@ -52,13 +66,10 @@ const AppRoutes = () => {
           </Route>
         </Route>
 
-        
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-        
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
   )
-};
-export default AppRoutes;
+}
+export default AppRoutes

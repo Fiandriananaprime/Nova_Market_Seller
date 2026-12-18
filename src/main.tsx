@@ -4,14 +4,26 @@ import App from './App'
 import './index.css'
 import { I18nProvider } from "@/context/LangContext"
 import "./i18n"
-import { StoreProvider } from "@/context/storeContext"
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <StoreProvider>
+async function enableMocking() {
+  if (!import.meta.env.DEV) return
+  const { worker } = await import('./mocks/browser')
+  const apiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+  await worker.start({
+    serviceWorker: { url: '/mockServiceWorker.js' },
+    onUnhandledFrame: ({ frame, defaults }: any) => {
+      const url = (frame as any)?.request?.url ?? ''
+      if (url.startsWith(apiUrl) && apiUrl) defaults.error()
+    },
+  })
+}
+
+enableMocking().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
       <I18nProvider>
         <App />
       </I18nProvider>
-    </StoreProvider>
-  </React.StrictMode>,
-);
+    </React.StrictMode>,
+  )
+})

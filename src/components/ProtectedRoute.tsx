@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import axios from "axios"
 import { Navigate, Outlet, useLocation } from "react-router"
+import { Loader2, ShieldAlert } from "lucide-react"
 import { getCurrentUser } from "@/service/auth"
+import { Button } from "@/components/ui"
 
 const ProtectedRoute = () => {
   const location = useLocation()
   const [status, setStatus] = useState<"checking" | "authenticated" | "unauthenticated" | "error">("checking")
   const [retryKey, setRetryKey] = useState(0)
 
-  useEffect(() => {
+  const checkSession = useCallback(() => {
     let active = true
 
+    setStatus("checking")
     getCurrentUser().then((user) => {
       if (active) {
         setStatus(user.role === "seller" && user.status === "active" ? "authenticated" : "unauthenticated")
@@ -28,23 +31,46 @@ const ProtectedRoute = () => {
     return () => {
       active = false
     }
-  }, [retryKey])
+  }, [])
+
+  useEffect(() => checkSession(), [checkSession, retryKey])
+
+  useEffect(() => {
+    const onExpired = () => setRetryKey((key) => key + 1)
+    window.addEventListener("nova:auth-expired", onExpired)
+    return () => window.removeEventListener("nova:auth-expired", onExpired)
+  }, [])
 
   if (status === "checking") {
-    return <div className="flex min-h-full items-center justify-center text-sm text-muted-foreground">Vérification de la session…</div>
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground"
+      >
+        <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <Loader2 size={22} className="animate-spin" aria-hidden="true" />
+        </div>
+        <p className="text-sm font-medium">Vérification de la session…</p>
+      </div>
+    )
   }
 
   if (status === "error") {
     return (
-      <main className="flex min-h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p role="alert" className="text-sm text-rose-600">Impossible de vérifier votre session.</p>
-        <button
-          type="button"
-          onClick={() => setRetryKey((key) => key + 1)}
-          className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
-        >
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-6 text-center">
+        <div className="flex size-11 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600">
+          <ShieldAlert size={22} aria-hidden="true" />
+        </div>
+        <p role="alert" className="text-sm font-semibold text-rose-600">
+          Impossible de vérifier votre session.
+        </p>
+        <p className="max-w-sm text-xs text-muted-foreground">
+          Vérifiez votre connexion puis réessayez.
+        </p>
+        <Button variant="outline" size="sm" onClick={() => setRetryKey((key) => key + 1)}>
           Réessayer
-        </button>
+        </Button>
       </main>
     )
   }
