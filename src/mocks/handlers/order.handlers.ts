@@ -1,9 +1,10 @@
+import { API_ORIGIN } from '../utils/api';
 import { http, HttpResponse } from 'msw';
 import { db } from '../utils/mock-db';
 import { notFound, parsePage } from '../utils/responses';
 
 export const orderHandlers = [
-  http.get('/seller/orders', ({ request }) => {
+  http.get(`${API_ORIGIN}/seller/orders`, ({ request }) => {
     const url = new URL(request.url);
     const { page, limit } = parsePage(url);
     const status = url.searchParams.get('status');
@@ -16,12 +17,12 @@ export const orderHandlers = [
     const data = items.slice((page - 1) * limit, page * limit);
     return HttpResponse.json({ data, meta: { page, limit, total, totalPages } });
   }),
-  http.get('/seller/orders/:id', ({ params }) => {
+  http.get(`${API_ORIGIN}/seller/orders/:id`, ({ params }) => {
     const o = db.orders.find((x: any) => x.id === params.id);
     if (!o) return notFound();
     return HttpResponse.json(o);
   }),
-  http.patch('/seller/orders/:id', async ({ params, request }) => {
+  http.patch(`${API_ORIGIN}/seller/orders/:id`, async ({ params, request }) => {
     const body = (await request.json()) as any;
     const o = db.orders.find((x: any) => x.id === params.id);
     if (!o) return notFound();
